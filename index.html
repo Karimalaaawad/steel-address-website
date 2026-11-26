@@ -985,8 +985,21 @@ header .nav > a:first-child img{
 <div><b>المميزات</b><ul id="dft"></ul></div>
 <div><b>الاستخدامات</b><div class="tags" id="dus"></div></div>
 <div class="full"><b>الخدمات المتاحة</b><p id="dsv"></p></div>
-<div class="full"><a class="btn" href="https://wa.me/966581722383" id="dq">اطلب عرض سعر لهذا المنتج</a></div>
+<div class="full"><button class="btn" type="button" id="dq">اطلب عرض سعر لهذا المنتج</button></div>
 </div>
+</dialog>
+<dialog id="phoneQuoteDialog" style="width:min(92vw,460px);border:0;border-radius:16px;padding:0;box-shadow:0 18px 60px rgba(0,0,0,.28)">
+ <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px;background:#0872B9;color:#fff">
+  <strong style="font-size:18px">اطلب عرض سعر لهذا المنتج</strong>
+  <button type="button" id="phoneQuoteClose" aria-label="إغلاق" style="border:0;background:transparent;color:#fff;font-size:28px;cursor:pointer">×</button>
+ </div>
+ <form id="phoneQuoteForm" style="padding:22px;display:grid;gap:14px">
+  <div style="color:#474648;line-height:1.7">اكتب رقم جوالك وسيتواصل معك فريقنا بخصوص المنتج المحدد.</div>
+  <label for="phoneQuoteNumber" style="font-weight:700;color:#0872B9">رقم الموبايل</label>
+  <input id="phoneQuoteNumber" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx أو +9665xxxxxxxx" required style="width:100%;box-sizing:border-box;padding:14px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;direction:ltr;text-align:left">
+  <div id="phoneQuoteStatus" role="status" aria-live="polite" style="display:none;padding:10px;border-radius:8px;background:#f1f5f9;color:#334155"></div>
+  <button id="phoneQuoteSubmit" type="submit" style="border:0;border-radius:9px;padding:14px;background:#0872B9;color:white;font:inherit;font-weight:700;cursor:pointer">إرسال رقم الموبايل</button>
+ </form>
 </dialog>
 <script>
 (function(){
@@ -1059,12 +1072,36 @@ $("dc").onclick=function(){d.close()};
 d.addEventListener("click",function(e){if(e.target===d)d.close()});
 $("dq").onclick=function(e){
  if(e)e.preventDefault();
- var productName=D(ci).n;
- var msg="السلام عليكم، أرغب في طلب عرض سعر للمنتج التالي من شركة عنوان الفولاذ للتجارة:\n\n"+productName+"\n\nيرجى التواصل معي وتزويدي بالسعر والتفاصيل.";
- var waUrl="https://wa.me/966581722383?text="+encodeURIComponent(msg);
- var popup=window.open(waUrl,"_blank");
- if(popup)popup.opener=null;else window.location.href=waUrl;
+ $("phoneQuoteNumber").value="";
+ $("phoneQuoteStatus").style.display="none";
  d.close();
+ $("phoneQuoteDialog").showModal();
+ window.setTimeout(function(){$("phoneQuoteNumber").focus()},100);
+};
+$("phoneQuoteClose").onclick=function(){$("phoneQuoteDialog").close()};
+$("phoneQuoteDialog").addEventListener("click",function(e){if(e.target===$("phoneQuoteDialog"))$("phoneQuoteDialog").close()});
+$("phoneQuoteForm").onsubmit=function(e){
+ e.preventDefault();
+ var phone=$("phoneQuoteNumber").value.trim();
+ if(!phone){$("phoneQuoteNumber").reportValidity();return}
+ var submit=$("phoneQuoteSubmit"),status=$("phoneQuoteStatus");
+ submit.disabled=true;submit.textContent="جارٍ الإرسال...";status.style.display="none";
+ var endpoint="https://script.google.com/macros/s/AKfycbzfuVhapNaiBQVZBb2Xjt7Sy6Todw6ph5IaZcxace8y_07QeGaNbWjqw9fQk1ZumkM1/exec";
+ var frameName="steelAddressPhoneQuoteReceiver";
+ var oldFrame=document.getElementById(frameName);if(oldFrame)oldFrame.remove();
+ var frame=document.createElement("iframe");frame.name=frameName;frame.id=frameName;frame.style.display="none";document.body.appendChild(frame);
+ var postForm=document.createElement("form");postForm.method="POST";postForm.action=endpoint;postForm.target=frameName;postForm.enctype="application/x-www-form-urlencoded";postForm.acceptCharset="UTF-8";postForm.style.display="none";
+ var data={name:"طلب اتصال من صفحة المنتج",phone:phone,products:cur,company:"",city:"",email:"",message:"طلب معاودة اتصال بخصوص المنتج: "+cur,source:"Steel Address Product Quick Phone Request"};
+ Object.keys(data).forEach(function(key){var field=document.createElement("input");field.type="hidden";field.name=key;field.value=data[key];postForm.appendChild(field)});
+ document.body.appendChild(postForm);
+ var finished=false;
+ function finish(ok){if(finished)return;finished=true;submit.disabled=false;submit.textContent="إرسال رقم الموبايل";status.style.display="block";
+  if(ok){status.textContent="تم استلام رقمك، وسيتواصل معك فريقنا قريباً.";$("phoneQuoteNumber").value="";setTimeout(function(){$("phoneQuoteDialog").close()},1600)}
+  else{status.textContent="تعذر تأكيد الإرسال. حاول مرة أخرى أو تواصل معنا هاتفياً."}
+  if(postForm.parentNode)postForm.parentNode.removeChild(postForm);setTimeout(function(){if(frame.parentNode)frame.parentNode.removeChild(frame)},3000);
+ }
+ frame.addEventListener("load",function(){finish(true)},{once:true});
+ try{postForm.submit();setTimeout(function(){if(!finished)finish(false)},20000)}catch(err){console.error(err);finish(false)}
 };
 var bg=$("bg"),mn=$("mn");
 bg.onclick=function(){var o=mn.classList.toggle("open");bg.setAttribute("aria-expanded",o)};
